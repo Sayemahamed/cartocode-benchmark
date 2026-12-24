@@ -1,0 +1,33 @@
+{
+  "name": "cartocode-bench",
+  "version": "1.0.0",
+  "description": "Token benchmark for CartoCode (@inqlab/code): architecture-graph MCP gateway",
+  "homepage": "https://github.com/Sayemahamed/cartocode-benchmark#readme",
+  "bugs": {
+    "url": "https://github.com/Sayemahamed/cartocode-benchmark/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sayemahamed/cartocode-benchmark.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "scripts": {
+    "build-graph": "node src/build-graph.ts",
+    "benchmark": "node src/benchmark.ts",
+    "per-session": "node src/per-session.ts",
+    "breakeven": "node src/breakeven.ts",
+    "typecheck": "tsc --noEmit",
+    "bench:koa": "node src/build-graph.ts --repo koa && node src/per-session.ts --repo koa && node src/breakeven.ts --repo koa && node src/benchmark.ts --repo koa",
+    "bench:chalk": "node src/build-graph.ts --repo chalk && node src/per-session.ts --repo chalk && node src/breakeven.ts --repo chalk && node src/benchmark.ts --repo chalk"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "^4.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+.npm-cache/
+.venv/
+__pycache__/
+*.pyc
+
+# build / tooling
+dist/
+*.tsbuildinfo
+
+# editor
+.zed/
+
+# pinned benchmark checkouts: the working trees are cloned on demand, only the
+# journaled graphs in src/graphs/ are tracked
+repos/*/.git/
+repos/koa/
+repos/chalk/
+
+# MCP config written by `cartocode setup` / `project create`
+repos/*/mcp.json

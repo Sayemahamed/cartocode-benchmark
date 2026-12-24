@@ -1,0 +1,416 @@
+/**
+ * chalk's architecture graph — what an agent journals for chalk/chalk (commit 96a79b9).
+ * Line numbers come from the actual chalk sources in bench/chalk.
+ */
+
+import { n, V, type EdgeTuple, type GraphNode } from "./types.ts";
+
+export const FILES: Record<string, GraphNode[]> = {
+  "source/index.js": [
+    n(
+      "source/index.js#Chalk",
+      "service",
+      "Public constructor; delegates to chalkFactory so instances are callable functions with the builder prototype.",
+      { options: { type: "object", optional: true } },
+      { chalk: "ChalkInstance" },
+      45,
+    ),
+    n(
+      "source/index.js#chalkFactory",
+      "function",
+      "Creates a callable chalk function, applies options, and links it to createChalk.prototype.",
+      { options: { type: "object", optional: true } },
+      { chalk: "ChalkInstance" },
+      52,
+    ),
+    n(
+      "source/index.js#createChalk",
+      "function",
+      "Factory returning a new chalk instance with the style prototype attached.",
+      { options: { type: "object", optional: true } },
+      { chalk: "ChalkInstance" },
+      61,
+    ),
+    n(
+      "source/index.js#applyOptions",
+      "function",
+      "Resolves the color level from options or the detected stdout level and stores it under LEVEL.",
+      {
+        object: "ChalkInstance",
+        options: { type: "object", optional: true },
+      },
+      V,
+      35,
+    ),
+    n(
+      "source/index.js#assertValidLevel",
+      "function",
+      "Validates that a color level is an integer in the 0-3 range.",
+      { level: "unknown" },
+      V,
+      17,
+    ),
+    n(
+      "source/index.js#createModelConverters",
+      "function",
+      "Builds per-level converter functions for an rgb, hex, or ansi256 color model.",
+      { model: "string", type: "string" },
+      { converters: "function[]" },
+      87,
+    ),
+    n(
+      "source/index.js#createStyler",
+      "function",
+      "Creates a styler node carrying open/close codes and the accumulated openAll/closeAll chain.",
+      {
+        open: "string",
+        close: "string",
+        parent: { type: "Styler", optional: true },
+      },
+      { styler: "Styler" },
+      152,
+    ),
+    n(
+      "source/index.js#createBuilder",
+      "function",
+      "Creates a callable builder bound to the root generator, styler, and empty flag, then links it to the style prototype.",
+      {
+        self: "ChalkInstance",
+        _styler: "Styler",
+        _isEmpty: "boolean",
+      },
+      { builder: "function" },
+      172,
+    ),
+    n(
+      "source/index.js#applyStyle",
+      "function",
+      "Wraps a string with the styler's open/close codes, handling nested escapes and line breaks.",
+      { self: "function", string: "string" },
+      { styled: "string" },
+      197,
+    ),
+  ],
+  "source/utilities.js": [
+    n(
+      "source/utilities.js#stringReplaceAll",
+      "function",
+      "Replaces every occurrence of a substring with substring + postfix without scanning for $ patterns.",
+      { string: "string", substring: "string", postfix: "string" },
+      { result: "string" },
+      2,
+    ),
+    n(
+      "source/utilities.js#stringEncaseCRLFWithFirstIndex",
+      "function",
+      "Re-opens styling after line breaks, preserving CRLF pairs, starting at the first newline index.",
+      {
+        string: "string",
+        prefix: "string",
+        postfix: "string",
+        index: "number",
+      },
+      { result: "string" },
+      21,
+    ),
+  ],
+  "source/vendor/ansi-styles/index.js": [
+    n(
+      "source/vendor/ansi-styles/index.js#assembleStyles",
+      "function",
+      "Builds the style table, converting code pairs into open/close strings and attaching conversion helpers.",
+      V,
+      { styles: "object" },
+      106,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#wrapAnsi16",
+      "function",
+      "Returns a converter producing basic 16-color SGR codes.",
+      { offset: { type: "number", optional: true } },
+      { convert: "function" },
+      4,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#wrapAnsi256",
+      "function",
+      "Returns a converter producing 256-color SGR codes.",
+      { offset: { type: "number", optional: true } },
+      { convert: "function" },
+      6,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#wrapAnsi16m",
+      "function",
+      "Returns a converter producing 24-bit truecolor SGR codes.",
+      { offset: { type: "number", optional: true } },
+      { convert: "function" },
+      8,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#wrapUnderlineAnsi",
+      "function",
+      "Maps a basic color code to its underline-color SGR 58 palette index.",
+      { code: "number" },
+      { code: "string" },
+      11,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#rgbToAnsi256",
+      "function",
+      "Converts an RGB triple to the nearest 256-color palette index.",
+      { red: "number", green: "number", blue: "number" },
+      { code: "number" },
+      150,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#hexToRgb",
+      "function",
+      "Parses a 3- or 6-digit hex string into an RGB triple.",
+      { hex: "string|number" },
+      { rgb: "number[]" },
+      173,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#hexToAnsi256",
+      "function",
+      "Converts a hex color to the nearest 256-color palette index.",
+      { hex: "string|number" },
+      { code: "number" },
+      198,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#ansi256ToAnsi",
+      "function",
+      "Downgrades a 256-color code to the closest basic 16-color code.",
+      { code: "number" },
+      { code: "number" },
+      202,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#rgbToAnsi",
+      "function",
+      "Converts an RGB triple to the nearest basic 16-color code.",
+      { red: "number", green: "number", blue: "number" },
+      { code: "number" },
+      247,
+    ),
+    n(
+      "source/vendor/ansi-styles/index.js#hexToAnsi",
+      "function",
+      "Converts a hex color to the nearest basic 16-color code.",
+      { hex: "string|number" },
+      { code: "number" },
+      251,
+    ),
+  ],
+  "source/vendor/supports-color/index.js": [
+    n(
+      "source/vendor/supports-color/index.js#hasFlag",
+      "function",
+      "Checks argv for a color-related flag before any `--` terminator.",
+      { flag: "string", argv: { type: "string[]", optional: true } },
+      { present: "boolean" },
+      7,
+    ),
+    n(
+      "source/vendor/supports-color/index.js#hasNumericForceColor",
+      "function",
+      "Reports whether FORCE_COLOR is set to a numeric level.",
+      V,
+      { numeric: "boolean" },
+      34,
+    ),
+    n(
+      "source/vendor/supports-color/index.js#envForceColor",
+      "function",
+      "Reads the FORCE_COLOR environment variable as a color level.",
+      V,
+      { level: "number|undefined" },
+      38,
+    ),
+    n(
+      "source/vendor/supports-color/index.js#translateLevel",
+      "function",
+      "Turns a numeric color level into the supportsColor capability object.",
+      { level: "number" },
+      { supports: "object|false" },
+      58,
+    ),
+    n(
+      "source/vendor/supports-color/index.js#_supportsColor",
+      "function",
+      "Detects the terminal color level from flags, env vars, CI, and platform specifics.",
+      {
+        haveStream: "object",
+        options: { type: "object", optional: true },
+      },
+      { level: "number" },
+      71,
+    ),
+    n(
+      "source/vendor/supports-color/index.js#createSupportsColor",
+      "function",
+      "Runs level detection for a stream and returns the translated capability object.",
+      { stream: "object", options: { type: "object", optional: true } },
+      { supports: "object|false" },
+      192,
+    ),
+  ],
+};
+
+// Edges MADE BY each file's nodes (outgoing connections).
+export const EDGES: Record<string, EdgeTuple[]> = {
+  "source/index.js": [
+    ["source/index.js#Chalk", "source/index.js#chalkFactory", "function_call"],
+    [
+      "source/index.js#chalkFactory",
+      "source/index.js#applyOptions",
+      "function_call",
+    ],
+    [
+      "source/index.js#applyOptions",
+      "source/index.js#assertValidLevel",
+      "function_call",
+    ],
+    [
+      "source/index.js#applyOptions",
+      "source/vendor/supports-color/index.js#createSupportsColor",
+      "depends_on",
+    ],
+    [
+      "source/index.js#createChalk",
+      "source/index.js#chalkFactory",
+      "function_call",
+    ],
+    [
+      "source/index.js#createModelConverters",
+      "source/vendor/ansi-styles/index.js#hexToRgb",
+      "function_call",
+    ],
+    [
+      "source/index.js#createModelConverters",
+      "source/vendor/ansi-styles/index.js#hexToAnsi",
+      "function_call",
+    ],
+    [
+      "source/index.js#createModelConverters",
+      "source/vendor/ansi-styles/index.js#hexToAnsi256",
+      "function_call",
+    ],
+    [
+      "source/index.js#createModelConverters",
+      "source/vendor/ansi-styles/index.js#rgbToAnsi",
+      "function_call",
+    ],
+    [
+      "source/index.js#createModelConverters",
+      "source/vendor/ansi-styles/index.js#rgbToAnsi256",
+      "function_call",
+    ],
+    [
+      "source/index.js#createModelConverters",
+      "source/vendor/ansi-styles/index.js#ansi256ToAnsi",
+      "function_call",
+    ],
+    [
+      "source/index.js#createBuilder",
+      "source/index.js#applyStyle",
+      "depends_on",
+    ],
+    [
+      "source/index.js#applyStyle",
+      "source/utilities.js#stringReplaceAll",
+      "function_call",
+    ],
+    [
+      "source/index.js#applyStyle",
+      "source/utilities.js#stringEncaseCRLFWithFirstIndex",
+      "function_call",
+    ],
+  ],
+  "source/vendor/ansi-styles/index.js": [
+    [
+      "source/vendor/ansi-styles/index.js#assembleStyles",
+      "source/vendor/ansi-styles/index.js#wrapAnsi16",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#assembleStyles",
+      "source/vendor/ansi-styles/index.js#wrapAnsi256",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#assembleStyles",
+      "source/vendor/ansi-styles/index.js#wrapAnsi16m",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#assembleStyles",
+      "source/vendor/ansi-styles/index.js#wrapUnderlineAnsi",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#hexToAnsi256",
+      "source/vendor/ansi-styles/index.js#hexToRgb",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#hexToAnsi256",
+      "source/vendor/ansi-styles/index.js#rgbToAnsi256",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#rgbToAnsi",
+      "source/vendor/ansi-styles/index.js#ansi256ToAnsi",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#rgbToAnsi",
+      "source/vendor/ansi-styles/index.js#rgbToAnsi256",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#hexToAnsi",
+      "source/vendor/ansi-styles/index.js#ansi256ToAnsi",
+      "function_call",
+    ],
+    [
+      "source/vendor/ansi-styles/index.js#hexToAnsi",
+      "source/vendor/ansi-styles/index.js#hexToAnsi256",
+      "function_call",
+    ],
+  ],
+  "source/vendor/supports-color/index.js": [
+    [
+      "source/vendor/supports-color/index.js#envForceColor",
+      "source/vendor/supports-color/index.js#hasNumericForceColor",
+      "function_call",
+    ],
+    [
+      "source/vendor/supports-color/index.js#_supportsColor",
+      "source/vendor/supports-color/index.js#envForceColor",
+      "function_call",
+    ],
+    [
+      "source/vendor/supports-color/index.js#_supportsColor",
+      "source/vendor/supports-color/index.js#hasFlag",
+      "function_call",
+    ],
+    [
+      "source/vendor/supports-color/index.js#_supportsColor",
+      "source/vendor/supports-color/index.js#hasNumericForceColor",
+      "function_call",
+    ],
+    [
+      "source/vendor/supports-color/index.js#createSupportsColor",
+      "source/vendor/supports-color/index.js#_supportsColor",
+      "function_call",
+    ],
+    [
+      "source/vendor/supports-color/index.js#createSupportsColor",
+      "source/vendor/supports-color/index.js#translateLevel",
+      "function_call",
+    ],
+  ],
+};
