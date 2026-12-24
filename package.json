@@ -20,7 +20,8 @@
     "breakeven": "node src/breakeven.ts",
     "typecheck": "tsc --noEmit",
     "bench:koa": "node src/build-graph.ts --repo koa && node src/per-session.ts --repo koa && node src/breakeven.ts --repo koa && node src/benchmark.ts --repo koa",
-    "bench:chalk": "node src/build-graph.ts --repo chalk && node src/per-session.ts --repo chalk && node src/breakeven.ts --repo chalk && node src/benchmark.ts --repo chalk"
+    "bench:chalk": "node src/build-graph.ts --repo chalk && node src/per-session.ts --repo chalk && node src/breakeven.ts --repo chalk && node src/benchmark.ts --repo chalk",
+    "bench:json-server": "node src/build-graph.ts --repo json-server && node src/per-session.ts --repo json-server && node src/breakeven.ts --repo json-server && node src/benchmark.ts --repo json-server"
   },
   "dependencies": {
     "gpt-tokenizer": "^4.1.2"

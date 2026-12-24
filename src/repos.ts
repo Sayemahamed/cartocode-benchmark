@@ -11,6 +11,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import * as chalkGraph from "./graphs/chalk.ts";
+import * as jsonServerGraph from "./graphs/json-server.ts";
 import * as koaGraph from "./graphs/koa.ts";
 import type { EdgeTuple, GraphNode } from "./graphs/types.ts";
 
@@ -79,6 +80,22 @@ export const REPOS: Record<string, BenchRepo> = {
       upstreamNode: "source/index.js#applyStyle",
     },
     graph: chalkGraph,
+  },
+  "json-server": {
+    name: "json-server",
+    project: "json-server-bench",
+    dir: "repos/json-server",
+    commit: "78ea713",
+    sourceDir: "src",
+    extension: ".js",
+    docs: ["README.md"],
+    probes: {
+      search: "getRemovable",
+      node: "src/server/router/plural.js#list",
+      depth: 2,
+      upstreamNode: "src/server/router/get-full-url.js#getFullURL",
+    },
+    graph: jsonServerGraph,
   },
 };
 

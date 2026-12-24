@@ -17,6 +17,7 @@ dist/
 repos/*/.git/
 repos/koa/
 repos/chalk/
+repos/json-server/
 
 # MCP config written by `cartocode setup` / `project create`
 repos/*/mcp.json

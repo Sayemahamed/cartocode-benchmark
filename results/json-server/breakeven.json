@@ -1,0 +1,9 @@
+{
+  "build_read_tokens": 7767,
+  "build_write_tokens": 3456,
+  "build_total_tokens": 11223,
+  "per_session_using_tokens": 5405,
+  "per_session_baseline_tokens": 7767,
+  "per_session_saving_tokens": 2362,
+  "break_even_sessions": 4.75
+}

@@ -1,0 +1,27 @@
+{
+  "sessions": [
+    {
+      "session": 1,
+      "protocol_tokens": 2810,
+      "graph_tokens": 2595
+    },
+    {
+      "session": 2,
+      "protocol_tokens": 2810,
+      "graph_tokens": 2595
+    },
+    {
+      "session": 3,
+      "protocol_tokens": 2810,
+      "graph_tokens": 2595
+    }
+  ],
+  "protocol_tokens_per_session": 2810,
+  "graph_tokens_per_session": 2595,
+  "cartocode_tokens_per_session": 5405,
+  "baseline_lib_tokens": 7767,
+  "baseline_js_repo_tokens": 21385,
+  "saving_vs_lib": 2362,
+  "saving_vs_lib_pct": 30.4,
+  "saving_vs_js_repo_pct": 74.7
+}
