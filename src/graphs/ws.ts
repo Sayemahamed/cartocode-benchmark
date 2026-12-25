@@ -1,0 +1,405 @@
+/**
+ * ws's architecture graph — what an agent journals for websockets/ws 8.23.4
+ * (commit ad13b49). Line numbers come from the actual sources in repos/ws.
+ */
+
+import { n, V, type EdgeTuple, type GraphNode } from "./types.ts";
+
+const WS = "lib/websocket.js";
+const SRV = "lib/websocket-server.js";
+const RCV = "lib/receiver.js";
+const SND = "lib/sender.js";
+const PMD = "lib/permessage-deflate.js";
+const EVT = "lib/event-target.js";
+const EXT = "lib/extension.js";
+const BUF = "lib/buffer-util.js";
+const STR = "lib/stream.js";
+const VAL = "lib/validation.js";
+const SUB = "lib/subprotocol.js";
+const LIM = "lib/limiter.js";
+const CON = "lib/constants.js";
+
+const CB = { cb: "function" };
+
+function edges(type: string, from: string, targets: string[]): EdgeTuple[] {
+  return targets.map((to): EdgeTuple => [from, to, type]);
+}
+
+function calls(from: string, ...targets: string[]): EdgeTuple[] {
+  return edges("function_call", from, targets);
+}
+
+function listens(from: string, ...targets: string[]): EdgeTuple[] {
+  return edges("listens", from, targets);
+}
+
+export const FILES: Record<string, GraphNode[]> = {
+  [CON]: [
+    n(`${CON}#constants`, "config", "Shared constants: binary types, handshake GUID, close timeout, empty buffer, private symbols and NOOP.", V, V, 8),
+  ],
+  [LIM]: [
+    n(`${LIM}#Limiter`, "service", "Job queue with a concurrency cap, used to bound parallel zlib work.", { concurrency: { type: "number", optional: true } }, V, 10),
+    n(`${LIM}#Limiter.add`, "function", "Queues a job and tries to run it.", { job: "function" }, V, 33),
+    n(`${LIM}#Limiter.kRun`, "function", "Runs the next queued job when below the concurrency limit; re-run when a job signals done.", V, V, 43),
+  ],
+  [VAL]: [
+    n(`${VAL}#tokenChars`, "config", "Lookup table of characters allowed in HTTP header tokens.", V, V, 19),
+    n(`${VAL}#isValidStatusCode`, "function", "Checks whether a close code may appear in a close frame.", { code: "number" }, { valid: "boolean" }, 37),
+    n(`${VAL}#isValidUTF8`, "function", "Validates UTF-8 in JS; the export uses native isUtf8 or utf-8-validate for longer buffers.", { buf: "Buffer" }, { valid: "boolean" }, 57),
+    n(`${VAL}#isBlob`, "function", "Duck-types a value as Blob or File.", { value: "any" }, { isBlob: "boolean" }, 119),
+  ],
+  [BUF]: [
+    n(`${BUF}#concat`, "function", "Merges buffers into one, returning a lone buffer uncopied.", { list: "Buffer[]", totalLength: "number" }, { buf: "Buffer" }, 20),
+    n(`${BUF}#concatSlow`, "function", "Merges buffers into an unpooled buffer so fragments do not pin larger memory.", { list: "Buffer[]", totalLength: "number" }, { buf: "Buffer" }, 48),
+    n(`${BUF}#mask`, "function", "XOR-masks source into output; the export uses native masking for longer payloads.", { source: "Buffer", mask: "Buffer", output: "Buffer", offset: "number", length: "number" }, V, 90),
+    n(`${BUF}#unmask`, "function", "XOR-unmasks a buffer in place; the export uses native unmasking for longer payloads.", { buffer: "Buffer", mask: "Buffer" }, V, 103),
+    n(`${BUF}#toArrayBuffer`, "function", "Converts a Buffer to an ArrayBuffer, slicing only when it is a partial view.", { buf: "Buffer" }, { arrayBuffer: "ArrayBuffer" }, 116),
+    n(`${BUF}#toBuffer`, "function", "Coerces data to a Buffer and records in toBuffer.readOnly whether it aliases caller memory.", { data: "any" }, { buf: "Buffer" }, 132),
+  ],
+  [EXT]: [
+    n(`${EXT}#push`, "function", "Appends an offer or parameter value to a map of arrays.", { dest: "object", name: "string", elem: "any" }, V, 15),
+    n(`${EXT}#parse`, "function", "Parses a Sec-WebSocket-Extensions header into offers; throws SyntaxError when malformed.", { header: "string" }, { offers: "object" }, 27),
+    n(`${EXT}#format`, "function", "Serializes extensions and parameters into a Sec-WebSocket-Extensions value.", { extensions: "object" }, { header: "string" }, 179),
+  ],
+  [SUB]: [
+    n(`${SUB}#parse`, "function", "Parses Sec-WebSocket-Protocol into a set; throws on malformed or duplicate names.", { header: "string" }, { protocols: "Set<string>" }, 12),
+  ],
+  [EVT]: [
+    n(`${EVT}#Event`, "model", "Minimal DOM-style event exposing type and target.", { type: "string" }, V, 17),
+    n(`${EVT}#CloseEvent`, "model", "Close event carrying code, reason and wasClean.", { type: "string", options: "object" }, V, 52),
+    n(`${EVT}#ErrorEvent`, "model", "Error event carrying error and message.", { type: "string", options: "object" }, V, 105),
+    n(`${EVT}#MessageEvent`, "model", "Message event carrying data.", { type: "string", options: "object" }, V, 145),
+    n(`${EVT}#EventTarget.addEventListener`, "function", "Mixin that wraps a DOM-style handler as an EventEmitter listener for open, message, close or error.", { type: "string", handler: "function|object", options: "object" }, V, 189),
+    n(`${EVT}#EventTarget.removeEventListener`, "function", "Mixin that removes the wrapper registered for a handler.", { type: "string", handler: "function|object" }, V, 260),
+    n(`${EVT}#callListener`, "function", "Invokes a function listener or an object's handleEvent.", { listener: "function|object", thisArg: "any", event: "Event" }, V, 286),
+  ],
+  [PMD]: [
+    n(`${PMD}#PerMessageDeflate`, "service", "permessage-deflate extension: negotiation plus zlib streams, sharing one global Limiter.", { options: { type: "object", optional: true } }, V, 29),
+    n(`${PMD}#PerMessageDeflate.offer`, "function", "Builds the client's negotiation offer from options.", V, { params: "object" }, 87),
+    n(`${PMD}#PerMessageDeflate.accept`, "function", "Normalizes and accepts offers or a response, storing the agreed params.", { configurations: "object[]" }, { params: "object" }, 115),
+    n(`${PMD}#PerMessageDeflate.cleanup`, "function", "Closes zlib streams and fails any pending compress callback.", V, V, 130),
+    n(`${PMD}#PerMessageDeflate.acceptAsServer`, "function", "Picks the first client offer compatible with server options; throws if none.", { offers: "object[]" }, { accepted: "object" }, 159),
+    n(`${PMD}#PerMessageDeflate.acceptAsClient`, "function", "Validates the server's response against client options.", { response: "object[]" }, { params: "object" }, 212),
+    n(`${PMD}#PerMessageDeflate.normalizeParams`, "function", "Validates parameters and unwraps their single values.", { configurations: "object[]" }, { configurations: "object[]" }, 266),
+    n(`${PMD}#PerMessageDeflate.decompress`, "function", "Queues decompression on the zlib limiter.", { data: "Buffer", fin: "boolean", callback: "function" }, V, 325),
+    n(`${PMD}#PerMessageDeflate.compress`, "function", "Queues compression on the zlib limiter.", { data: "Buffer|string", fin: "boolean", callback: "function" }, V, 342),
+    n(`${PMD}#PerMessageDeflate._decompress`, "function", "Inflates a fragment, lazily creating the stream and resetting it without context takeover.", { data: "Buffer", fin: "boolean", callback: "function" }, V, 359),
+    n(`${PMD}#PerMessageDeflate._compress`, "function", "Deflates a fragment, trimming the 4-byte trailer on the final one.", { data: "Buffer|string", fin: "boolean", callback: "function" }, V, 433),
+    n(`${PMD}#deflateOnData`, "function", "Collects deflate output chunks.", { chunk: "Buffer" }, V, 500),
+    n(`${PMD}#inflateOnData`, "function", "Collects inflate output and aborts with 1009 once maxPayload is exceeded.", { chunk: "Buffer" }, V, 511),
+    n(`${PMD}#inflateOnError`, "function", "Drops the inflate stream and reports the error with status 1007.", { err: "Error" }, V, 542),
+  ],
+  [RCV]: [
+    n(`${RCV}#Receiver`, "service", "Writable stream that parses incoming frames as a state machine; emits message, ping, pong and conclude.", { options: { type: "object", optional: true } }, V, 30),
+    n(`${RCV}#Receiver._write`, "function", "Buffers a socket chunk, enforcing maxBufferedChunks, and starts parsing.", { chunk: "Buffer", encoding: "string", cb: "function" }, V, 97),
+    n(`${RCV}#Receiver.consume`, "function", "Takes n bytes off the buffered chunks, copying fragment payloads to unpooled memory.", { n: "number" }, { buf: "Buffer" }, 131),
+    n(`${RCV}#Receiver.flushConsumedBuffers`, "function", "Drops fully consumed chunks from the buffer list.", V, V, 209),
+    n(`${RCV}#Receiver.startLoop`, "function", "Drives the parser state machine until more data or an async step is needed.", CB, V, 222),
+    n(`${RCV}#Receiver.getInfo`, "function", "Parses the 2-byte frame header and validates RSV bits, opcode, FIN and MASK.", CB, V, 260),
+    n(`${RCV}#Receiver.getPayloadLength16`, "function", "Reads a 16-bit extended payload length.", CB, V, 454),
+    n(`${RCV}#Receiver.getPayloadLength64`, "function", "Reads a 64-bit extended payload length, rejecting values above 2^53 - 1.", CB, V, 470),
+    n(`${RCV}#Receiver.haveLength`, "function", "Enforces maxPayload, then moves to the mask or data state.", CB, V, 506),
+    n(`${RCV}#Receiver.getMask`, "function", "Reads the 4-byte masking key.", V, V, 532),
+    n(`${RCV}#Receiver.getData`, "function", "Reads and unmasks the payload, enforces maxFragments, and routes to control, inflate or data handling.", CB, V, 548),
+    n(`${RCV}#Receiver.decompress`, "function", "Inflates a payload, checks maxPayload and resumes the loop.", { data: "Buffer", cb: "function" }, V, 618),
+    n(`${RCV}#Receiver.dataMessage`, "function", "Assembles fragments on FIN, validates text as UTF-8, converts to binaryType and emits message.", CB, V, 653),
+    n(`${RCV}#Receiver.controlMessage`, "function", "Handles close, ping and pong frames, validating close code and reason.", { data: "Buffer", cb: "function" }, V, 729),
+    n(`${RCV}#Receiver.createError`, "function", "Stops parsing and builds an error with a WS_ERR code and close status.", { ErrorCtor: "function", message: "string", prefix: "boolean", statusCode: "number", errorCode: "string" }, { err: "Error" }, 804),
+  ],
+  [SND]: [
+    n(`${SND}#Sender`, "service", "Frames and writes outgoing messages, queueing while compression or a Blob read is in flight.", { socket: "Duplex", extensions: { type: "object", optional: true }, generateMask: { type: "function", optional: true } }, V, 29),
+    n(`${SND}#Sender.frame`, "function", "Static: builds the frame header and masks the payload.", { data: "Buffer|string", options: "object" }, { list: "(Buffer|string)[]" }, 79),
+    n(`${SND}#Sender.close`, "function", "Validates code and reason, then sends or queues a close frame.", { code: "number", data: "string|Buffer", mask: "boolean", cb: "function" }, V, 187),
+    n(`${SND}#Sender.ping`, "function", "Sends or queues a ping frame (max 125 bytes).", { data: "any", mask: "boolean", cb: "function" }, V, 242),
+    n(`${SND}#Sender.pong`, "function", "Sends or queues a pong frame (max 125 bytes).", { data: "any", mask: "boolean", cb: "function" }, V, 294),
+    n(`${SND}#Sender.send`, "function", "Sends or queues a data message, choosing opcode, fragmentation and compression threshold.", { data: "any", options: "object", cb: "function" }, V, 354),
+    n(`${SND}#Sender.getBlobData`, "function", "Reads a Blob asynchronously, then frames or dispatches it.", { blob: "Blob", compress: "boolean", options: "object", cb: "function" }, V, 442),
+    n(`${SND}#Sender.dispatch`, "function", "Frames data directly or compresses it first, then drains the queue.", { data: "Buffer|string", compress: "boolean", options: "object", cb: "function" }, V, 506),
+    n(`${SND}#Sender.dequeue`, "function", "Runs queued operations while the sender is idle.", V, V, 539),
+    n(`${SND}#Sender.enqueue`, "function", "Queues an operation and counts its bytes as buffered.", { params: "any[]" }, V, 554),
+    n(`${SND}#Sender.sendFrame`, "function", "Writes frame parts to the socket, corked when there are two.", { list: "(Buffer|string)[]", cb: "function" }, V, 566),
+    n(`${SND}#callCallbacks`, "function", "Fails the current and all queued callbacks with an error.", { sender: "Sender", err: "Error", cb: "function" }, V, 588),
+    n(`${SND}#onError`, "function", "Fails pending callbacks and notifies sender.onerror.", { sender: "Sender", err: "Error", cb: "function" }, V, 607),
+  ],
+  [WS]: [
+    n(`${WS}#WebSocket`, "service", "Public WebSocket class (EventEmitter) for client and server sides; a null address means server side.", { address: "string|URL|null", protocols: { type: "string|string[]", optional: true }, options: { type: "object", optional: true } }, V, 47),
+    n(`${WS}#WebSocket.binaryType`, "function", "Accessor for the binary message type; the setter also updates the live receiver.", { type: "string" }, { binaryType: "string" }, 123),
+    n(`${WS}#WebSocket.bufferedAmount`, "function", "Getter for bytes queued in the socket and sender.", V, { bytes: "number" }, 141),
+    n(`${WS}#WebSocket.on<event>`, "function", "Defines the onopen, onerror, onclose and onmessage attributes over addEventListener.", { handler: "function" }, V, 616),
+    n(`${WS}#WebSocket.setSocket`, "service", "Attaches the upgraded socket, creates Receiver and Sender, wires listeners and emits open.", { socket: "Duplex", head: "Buffer", options: "object" }, V, 234),
+    n(`${WS}#WebSocket.emitClose`, "function", "Cleans up the extension and receiver, sets CLOSED and emits close.", V, V, 287),
+    n(`${WS}#WebSocket.close`, "service", "Starts or completes the closing handshake.", { code: { type: "number", optional: true }, data: { type: "string|Buffer", optional: true } }, V, 323),
+    n(`${WS}#WebSocket.pause`, "service", "Pauses the socket.", V, V, 368),
+    n(`${WS}#WebSocket.ping`, "service", "Sends a ping; throws while CONNECTING.", { data: "any", mask: "boolean", cb: "function" }, V, 388),
+    n(`${WS}#WebSocket.pong`, "service", "Sends a pong; throws while CONNECTING.", { data: "any", mask: "boolean", cb: "function" }, V, 420),
+    n(`${WS}#WebSocket.resume`, "service", "Resumes the socket unless the receiver needs to drain.", V, V, 449),
+    n(`${WS}#WebSocket.send`, "service", "Sends a data message with default mask, compress and fin options; throws while CONNECTING.", { data: "any", options: { type: "object", optional: true }, cb: { type: "function", optional: true } }, V, 476),
+    n(`${WS}#WebSocket.terminate`, "service", "Destroys the connection without a closing handshake.", V, V, 513),
+    n(`${WS}#initAsClient`, "service", "Client handshake: validates URL and options, sends the upgrade request, follows redirects and verifies the response.", { websocket: "WebSocket", address: "string|URL", protocols: "string[]", options: "object" }, { opts: "object" }, 691),
+    n(`${WS}#emitErrorAndClose`, "function", "Emits error, then close.", { websocket: "WebSocket", err: "Error" }, V, 1111),
+    n(`${WS}#netConnect`, "function", "Opens a plain TCP or IPC socket.", { options: "object" }, { socket: "net.Socket" }, 1129),
+    n(`${WS}#tlsConnect`, "function", "Opens a TLS socket, defaulting servername to the host.", { options: "object" }, { socket: "tls.TLSSocket" }, 1141),
+    n(`${WS}#abortHandshake`, "function", "Aborts the client request or destroys the socket and surfaces an error.", { websocket: "WebSocket", stream: "ClientRequest|Socket", message: "string" }, V, 1160),
+    n(`${WS}#sendAfterClose`, "function", "Counts unsent bytes and fails the callback when not OPEN.", { websocket: "WebSocket", data: "any", cb: "function" }, V, 1196),
+    n(`${WS}#receiverOnConclude`, "function", "Records the peer's close code and reason, then replies with close.", { code: "number", reason: "Buffer" }, V, 1226),
+    n(`${WS}#receiverOnDrain`, "function", "Resumes the socket after receiver backpressure unless paused.", V, V, 1258),
+    n(`${WS}#receiverOnError`, "function", "Closes with the error's status code and emits error once.", { err: "Error" }, V, 1270),
+    n(`${WS}#receiverOnFinish`, "function", "Emits close once the receiver has finished.", V, V, 1296),
+    n(`${WS}#receiverOnMessage`, "function", "Re-emits message on the WebSocket.", { data: "any", isBinary: "boolean" }, V, 1307),
+    n(`${WS}#receiverOnPing`, "function", "Auto-replies with pong, terminating when too many are pending, and emits ping.", { data: "Buffer" }, V, 1317),
+    n(`${WS}#autoPongComplete`, "function", "Decrements the pending automatic pong count.", { websocket: "WebSocket" }, V, 1341),
+    n(`${WS}#receiverOnPong`, "function", "Re-emits pong on the WebSocket.", { data: "Buffer" }, V, 1351),
+    n(`${WS}#resume`, "function", "Resumes a readable stream; used with nextTick.", { stream: "Readable" }, V, 1361),
+    n(`${WS}#senderOnError`, "function", "Moves to CLOSING, ends the socket and emits error once.", { err: "Error" }, V, 1371),
+    n(`${WS}#setCloseTimer`, "function", "Destroys the socket if closing exceeds closeTimeout.", { websocket: "WebSocket" }, V, 1399),
+    n(`${WS}#socketOnClose`, "function", "Flushes remaining data to the receiver, clears the timer and emits close when finished.", V, V, 1411),
+    n(`${WS}#socketOnData`, "function", "Writes socket data to the receiver, pausing on backpressure.", { chunk: "Buffer" }, V, 1463),
+    n(`${WS}#socketOnEnd`, "function", "Ends the receiver and the socket.", V, V, 1474),
+    n(`${WS}#socketOnError`, "function", "Moves to CLOSING and destroys the socket.", V, V, 1487),
+  ],
+  [SRV]: [
+    n(`${SRV}#WebSocketServer`, "service", "Public server class; owns or attaches to an HTTP server, or runs in noServer mode, and tracks clients.", { options: "object", callback: { type: "function", optional: true } }, V, 27),
+    n(`${SRV}#WebSocketServer.address`, "service", "Returns the bound address; throws in noServer mode.", V, { address: "object|string|null" }, 158),
+    n(`${SRV}#WebSocketServer.close`, "service", "Stops accepting connections and emits close; does not close existing clients.", { cb: { type: "function", optional: true } }, V, 174),
+    n(`${SRV}#WebSocketServer.shouldHandle`, "service", "Checks the request path against options.path; overridable.", { req: "IncomingMessage" }, { handled: "boolean" }, 229),
+    n(`${SRV}#WebSocketServer.handleUpgrade`, "api", "Validates an HTTP upgrade, negotiates subprotocols and compression, and runs verifyClient.", { req: "IncomingMessage", socket: "Duplex", head: "Buffer", cb: "function" }, V, 249),
+    n(`${SRV}#WebSocketServer.completeUpgrade`, "service", "Writes the 101 response, creates the WebSocket, attaches the socket and tracks the client.", { extensions: "object", key: "string", protocols: "Set<string>", req: "IncomingMessage", socket: "Duplex", head: "Buffer", cb: "function" }, V, 379),
+    n(`${SRV}#addListeners`, "function", "Adds a map of listeners and returns a remover.", { server: "EventEmitter", map: "object" }, { removeListeners: "function" }, 473),
+    n(`${SRV}#emitClose`, "function", "Marks the server CLOSED and emits close.", { server: "WebSocketServer" }, V, 489),
+    n(`${SRV}#socketOnError`, "function", "Destroys a socket that errors during the handshake.", V, V, 499),
+    n(`${SRV}#abortHandshake`, "function", "Rejects an upgrade with an HTTP error response.", { socket: "Duplex", code: "number", message: "string", headers: "object" }, V, 512),
+    n(`${SRV}#abortHandshakeOrEmitwsClientError`, "function", "Emits wsClientError when listened for, otherwise aborts the handshake.", { server: "WebSocketServer", req: "IncomingMessage", socket: "Duplex", code: "number", message: "string", headers: "object" }, V, 553),
+  ],
+  [STR]: [
+    n(`${STR}#createWebSocketStream`, "service", "Wraps a WebSocket in a Duplex with backpressure, final and destroy handling.", { ws: "WebSocket", options: { type: "object", optional: true } }, { duplex: "Duplex" }, 51),
+    n(`${STR}#emitClose`, "function", "Emits close on the stream.", { stream: "Duplex" }, V, 13),
+    n(`${STR}#duplexOnEnd`, "function", "Destroys the duplex once both sides have finished.", V, V, 22),
+    n(`${STR}#duplexOnError`, "function", "Destroys the duplex and rethrows when no other error listener exists.", { err: "Error" }, V, 34),
+  ],
+};
+
+export const EDGES: Record<string, EdgeTuple[]> = {
+  [LIM]: calls(`${LIM}#Limiter.add`, `${LIM}#Limiter.kRun`),
+  [EXT]: [
+    ...calls(`${EXT}#parse`, `${EXT}#push`),
+    ...edges("depends_on", `${EXT}#parse`, [`${VAL}#tokenChars`]),
+  ],
+  [SUB]: edges("depends_on", `${SUB}#parse`, [`${VAL}#tokenChars`]),
+  [EVT]: [
+    ...edges("extends", `${EVT}#CloseEvent`, [`${EVT}#Event`]),
+    ...edges("extends", `${EVT}#ErrorEvent`, [`${EVT}#Event`]),
+    ...edges("extends", `${EVT}#MessageEvent`, [`${EVT}#Event`]),
+    ...calls(
+      `${EVT}#EventTarget.addEventListener`,
+      `${EVT}#Event`,
+      `${EVT}#CloseEvent`,
+      `${EVT}#ErrorEvent`,
+      `${EVT}#MessageEvent`,
+      `${EVT}#callListener`,
+    ),
+  ],
+  [PMD]: [
+    ...calls(`${PMD}#PerMessageDeflate`, `${LIM}#Limiter`),
+    ...calls(
+      `${PMD}#PerMessageDeflate.accept`,
+      `${PMD}#PerMessageDeflate.normalizeParams`,
+      `${PMD}#PerMessageDeflate.acceptAsServer`,
+      `${PMD}#PerMessageDeflate.acceptAsClient`,
+    ),
+    ...calls(`${PMD}#PerMessageDeflate.decompress`, `${LIM}#Limiter.add`, `${PMD}#PerMessageDeflate._decompress`),
+    ...calls(`${PMD}#PerMessageDeflate.compress`, `${LIM}#Limiter.add`, `${PMD}#PerMessageDeflate._compress`),
+    ...calls(`${PMD}#PerMessageDeflate._decompress`, `${BUF}#concat`, `${BUF}#concatSlow`),
+    ...listens(`${PMD}#PerMessageDeflate._decompress`, `${PMD}#inflateOnData`, `${PMD}#inflateOnError`),
+    ...calls(`${PMD}#PerMessageDeflate._compress`, `${BUF}#concat`),
+    ...listens(`${PMD}#PerMessageDeflate._compress`, `${PMD}#deflateOnData`),
+  ],
+  [RCV]: [
+    ...calls(`${RCV}#Receiver._write`, `${RCV}#Receiver.startLoop`, `${RCV}#Receiver.createError`),
+    ...calls(
+      `${RCV}#Receiver.startLoop`,
+      `${RCV}#Receiver.getInfo`,
+      `${RCV}#Receiver.getPayloadLength16`,
+      `${RCV}#Receiver.getPayloadLength64`,
+      `${RCV}#Receiver.getMask`,
+      `${RCV}#Receiver.getData`,
+      `${RCV}#Receiver.flushConsumedBuffers`,
+    ),
+    ...calls(`${RCV}#Receiver.getInfo`, `${RCV}#Receiver.consume`, `${RCV}#Receiver.haveLength`, `${RCV}#Receiver.createError`),
+    ...calls(`${RCV}#Receiver.getPayloadLength16`, `${RCV}#Receiver.consume`, `${RCV}#Receiver.haveLength`),
+    ...calls(`${RCV}#Receiver.getPayloadLength64`, `${RCV}#Receiver.consume`, `${RCV}#Receiver.haveLength`, `${RCV}#Receiver.createError`),
+    ...calls(`${RCV}#Receiver.haveLength`, `${RCV}#Receiver.createError`),
+    ...calls(`${RCV}#Receiver.getMask`, `${RCV}#Receiver.consume`),
+    ...calls(
+      `${RCV}#Receiver.getData`,
+      `${RCV}#Receiver.consume`,
+      `${BUF}#unmask`,
+      `${RCV}#Receiver.controlMessage`,
+      `${RCV}#Receiver.decompress`,
+      `${RCV}#Receiver.dataMessage`,
+      `${RCV}#Receiver.createError`,
+    ),
+    ...calls(
+      `${RCV}#Receiver.decompress`,
+      `${PMD}#PerMessageDeflate.decompress`,
+      `${RCV}#Receiver.dataMessage`,
+      `${RCV}#Receiver.startLoop`,
+      `${RCV}#Receiver.createError`,
+    ),
+    ...calls(
+      `${RCV}#Receiver.dataMessage`,
+      `${BUF}#concat`,
+      `${BUF}#toArrayBuffer`,
+      `${VAL}#isValidUTF8`,
+      `${RCV}#Receiver.startLoop`,
+      `${RCV}#Receiver.createError`,
+    ),
+    ...calls(
+      `${RCV}#Receiver.controlMessage`,
+      `${VAL}#isValidStatusCode`,
+      `${VAL}#isValidUTF8`,
+      `${RCV}#Receiver.startLoop`,
+      `${RCV}#Receiver.createError`,
+    ),
+  ],
+  [SND]: [
+    ...calls(`${SND}#Sender.frame`, `${BUF}#mask`),
+    ...calls(
+      `${SND}#Sender.close`,
+      `${VAL}#isValidStatusCode`,
+      `${SND}#Sender.frame`,
+      `${SND}#Sender.sendFrame`,
+      `${SND}#Sender.enqueue`,
+    ),
+    ...["ping", "pong"].flatMap((method) =>
+      calls(
+        `${SND}#Sender.${method}`,
+        `${VAL}#isBlob`,
+        `${BUF}#toBuffer`,
+        `${SND}#Sender.getBlobData`,
+        `${SND}#Sender.frame`,
+        `${SND}#Sender.sendFrame`,
+        `${SND}#Sender.enqueue`,
+      ),
+    ),
+    ...calls(
+      `${SND}#Sender.send`,
+      `${VAL}#isBlob`,
+      `${BUF}#toBuffer`,
+      `${SND}#Sender.getBlobData`,
+      `${SND}#Sender.dispatch`,
+      `${SND}#Sender.enqueue`,
+    ),
+    ...calls(
+      `${SND}#Sender.getBlobData`,
+      `${BUF}#toBuffer`,
+      `${SND}#Sender.frame`,
+      `${SND}#Sender.sendFrame`,
+      `${SND}#Sender.dispatch`,
+      `${SND}#Sender.dequeue`,
+      `${SND}#callCallbacks`,
+      `${SND}#onError`,
+    ),
+    ...calls(
+      `${SND}#Sender.dispatch`,
+      `${PMD}#PerMessageDeflate.compress`,
+      `${SND}#Sender.frame`,
+      `${SND}#Sender.sendFrame`,
+      `${SND}#Sender.dequeue`,
+      `${SND}#callCallbacks`,
+    ),
+    ...calls(`${SND}#Sender.dequeue`, `${SND}#Sender.dispatch`, `${SND}#Sender.getBlobData`),
+    ...calls(`${SND}#onError`, `${SND}#callCallbacks`, `${WS}#senderOnError`),
+  ],
+  [WS]: [
+    ...calls(`${WS}#WebSocket`, `${WS}#initAsClient`, `${WS}#autoPongComplete`),
+    ...edges("depends_on", `${WS}#WebSocket`, [`${CON}#constants`]),
+    ...edges("implements", `${WS}#WebSocket`, [
+      `${EVT}#EventTarget.addEventListener`,
+      `${EVT}#EventTarget.removeEventListener`,
+    ]),
+    ...calls(`${WS}#WebSocket.on<event>`, `${EVT}#EventTarget.addEventListener`),
+    ...calls(`${WS}#WebSocket.setSocket`, `${RCV}#Receiver`, `${SND}#Sender`),
+    ...listens(
+      `${WS}#WebSocket.setSocket`,
+      `${WS}#receiverOnConclude`,
+      `${WS}#receiverOnDrain`,
+      `${WS}#receiverOnError`,
+      `${WS}#receiverOnMessage`,
+      `${WS}#receiverOnPing`,
+      `${WS}#receiverOnPong`,
+      `${WS}#senderOnError`,
+      `${WS}#socketOnClose`,
+      `${WS}#socketOnData`,
+      `${WS}#socketOnEnd`,
+      `${WS}#socketOnError`,
+    ),
+    ...calls(`${WS}#WebSocket.emitClose`, `${PMD}#PerMessageDeflate.cleanup`),
+    ...calls(`${WS}#WebSocket.close`, `${SND}#Sender.close`, `${WS}#setCloseTimer`, `${WS}#abortHandshake`),
+    ...calls(`${WS}#WebSocket.ping`, `${SND}#Sender.ping`, `${WS}#sendAfterClose`),
+    ...calls(`${WS}#WebSocket.pong`, `${SND}#Sender.pong`, `${WS}#sendAfterClose`),
+    ...calls(`${WS}#WebSocket.send`, `${SND}#Sender.send`, `${WS}#sendAfterClose`),
+    ...calls(`${WS}#WebSocket.terminate`, `${WS}#abortHandshake`),
+    ...calls(
+      `${WS}#initAsClient`,
+      `${PMD}#PerMessageDeflate`,
+      `${PMD}#PerMessageDeflate.offer`,
+      `${PMD}#PerMessageDeflate.accept`,
+      `${EXT}#format`,
+      `${EXT}#parse`,
+      `${WS}#netConnect`,
+      `${WS}#tlsConnect`,
+      `${WS}#abortHandshake`,
+      `${WS}#emitErrorAndClose`,
+      `${WS}#WebSocket.setSocket`,
+    ),
+    ...calls(`${WS}#emitErrorAndClose`, `${WS}#WebSocket.emitClose`),
+    ...calls(`${WS}#abortHandshake`, `${WS}#emitErrorAndClose`, `${WS}#WebSocket.emitClose`),
+    ...calls(`${WS}#sendAfterClose`, `${VAL}#isBlob`, `${BUF}#toBuffer`),
+    ...calls(`${WS}#receiverOnConclude`, `${WS}#WebSocket.close`, `${WS}#resume`),
+    ...calls(`${WS}#receiverOnError`, `${WS}#WebSocket.close`, `${WS}#resume`),
+    ...calls(`${WS}#receiverOnFinish`, `${WS}#WebSocket.emitClose`),
+    ...calls(`${WS}#receiverOnPing`, `${WS}#WebSocket.pong`, `${WS}#WebSocket.terminate`),
+    ...calls(`${WS}#senderOnError`, `${WS}#setCloseTimer`),
+    ...calls(`${WS}#socketOnClose`, `${RCV}#Receiver._write`, `${WS}#WebSocket.emitClose`),
+    ...listens(`${WS}#socketOnClose`, `${WS}#receiverOnFinish`),
+    ...calls(`${WS}#socketOnData`, `${RCV}#Receiver._write`),
+  ],
+  [SRV]: [
+    ...calls(`${SRV}#WebSocketServer`, `${SRV}#addListeners`),
+    ...listens(`${SRV}#WebSocketServer`, `${SRV}#WebSocketServer.handleUpgrade`),
+    ...calls(`${SRV}#WebSocketServer.close`, `${SRV}#emitClose`),
+    ...calls(
+      `${SRV}#WebSocketServer.handleUpgrade`,
+      `${SRV}#WebSocketServer.shouldHandle`,
+      `${SUB}#parse`,
+      `${EXT}#parse`,
+      `${PMD}#PerMessageDeflate`,
+      `${PMD}#PerMessageDeflate.accept`,
+      `${SRV}#WebSocketServer.completeUpgrade`,
+      `${SRV}#abortHandshake`,
+      `${SRV}#abortHandshakeOrEmitwsClientError`,
+    ),
+    ...listens(`${SRV}#WebSocketServer.handleUpgrade`, `${SRV}#socketOnError`),
+    ...calls(
+      `${SRV}#WebSocketServer.completeUpgrade`,
+      `${WS}#WebSocket`,
+      `${WS}#WebSocket.setSocket`,
+      `${EXT}#format`,
+      `${SRV}#abortHandshake`,
+      `${SRV}#emitClose`,
+    ),
+    ...calls(`${SRV}#abortHandshakeOrEmitwsClientError`, `${SRV}#abortHandshake`),
+  ],
+  [STR]: [
+    ...calls(
+      `${STR}#createWebSocketStream`,
+      `${WS}#WebSocket.pause`,
+      `${WS}#WebSocket.resume`,
+      `${WS}#WebSocket.send`,
+      `${WS}#WebSocket.close`,
+      `${WS}#WebSocket.terminate`,
+      `${STR}#emitClose`,
+    ),
+    ...listens(`${STR}#createWebSocketStream`, `${STR}#duplexOnEnd`, `${STR}#duplexOnError`),
+  ],
+};

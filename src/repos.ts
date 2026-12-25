@@ -14,6 +14,7 @@ import * as chalkGraph from "./graphs/chalk.ts";
 import * as jsonServerGraph from "./graphs/json-server.ts";
 import * as koaGraph from "./graphs/koa.ts";
 import type { EdgeTuple, GraphNode } from "./graphs/types.ts";
+import * as wsGraph from "./graphs/ws.ts";
 
 export const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -96,6 +97,22 @@ export const REPOS: Record<string, BenchRepo> = {
       upstreamNode: "src/server/router/get-full-url.js#getFullURL",
     },
     graph: jsonServerGraph,
+  },
+  ws: {
+    name: "ws",
+    project: "ws-bench",
+    dir: "repos/ws",
+    commit: "ad13b49",
+    sourceDir: "lib",
+    extension: ".js",
+    docs: ["README.md", "doc/ws.md"],
+    probes: {
+      search: "abortHandshake",
+      node: "lib/sender.js#Sender.send",
+      depth: 2,
+      upstreamNode: "lib/websocket.js#WebSocket.setSocket",
+    },
+    graph: wsGraph,
   },
 };
 

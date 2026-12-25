@@ -13,6 +13,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NPM_CACHE = path.join(ROOT, ".npm-cache");
 
+/** Pinned CLI. The protocol floor can still change server-side, so re-measure all repos together. */
+const CLI_PACKAGE = "@inqlab/code@1.1.0";
+
 export type JsonRpcMessage = {
   jsonrpc?: string;
   id?: number;
@@ -67,7 +70,7 @@ export class McpSession {
 
     let cmd: string[];
     if (this.cli === "npx") {
-      cmd = ["npx", "-y", "@inqlab/code@latest", "--mcp", "-p", this.project];
+      cmd = ["npx", "-y", CLI_PACKAGE, "--mcp", "-p", this.project];
     } else {
       // a locally installed dist entry, still the real CLI
       cmd = [this.cli, "--mcp", "-p", this.project];

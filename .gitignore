@@ -18,6 +18,7 @@ repos/*/.git/
 repos/koa/
 repos/chalk/
 repos/json-server/
+repos/ws/
 
 # MCP config written by `cartocode setup` / `project create`
 repos/*/mcp.json
